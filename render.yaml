@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: whatsapp-booking-agent
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-5-mini
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_CALENDAR_ID
+        sync: false
+      - key: BUSINESS_NAME
+        sync: false
+      - key: BUSINESS_INFO
+        sync: false
+      - key: TIMEZONE
+        value: Africa/Lagos
+      - key: WORK_START
+        value: "09:00"
+      - key: WORK_END
+        value: "17:00"
+      - key: WORK_DAYS
+        value: "0,1,2,3,4"
+      - key: SLOT_MINUTES
+        value: "30"
