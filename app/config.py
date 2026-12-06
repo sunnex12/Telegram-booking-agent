@@ -16,9 +16,12 @@ VERIFY_TOKEN = _get("VERIFY_TOKEN")
 APP_SECRET = _get("META_APP_SECRET")
 GRAPH_VERSION = _get("GRAPH_API_VERSION", "v21.0")
 
-# OpenAI
-OPENAI_API_KEY = _get("OPENAI_API_KEY")
-OPENAI_MODEL = _get("OPENAI_MODEL", "gpt-5-mini")
+# AI model: Google Gemini through its OpenAI-compatible endpoint (free tier available)
+GEMINI_API_KEY = _get("GEMINI_API_KEY")
+# Comma-separated; the next one is tried if a model is unavailable or out of free quota
+GEMINI_MODEL = _get("GEMINI_MODEL", "gemini-3.7-flash,gemini-3.8-flash,gemini-2.5-flash")
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+GEMINI_REASONING = _get("GEMINI_REASONING", "low")  # low = faster replies; empty = model default
 
 # Google Calendar
 GOOGLE_SERVICE_ACCOUNT_JSON = _get("GOOGLE_SERVICE_ACCOUNT_JSON")
@@ -41,7 +44,7 @@ _REQUIRED = {
     "WHATSAPP_TOKEN": WHATSAPP_TOKEN,
     "WHATSAPP_PHONE_NUMBER_ID": PHONE_NUMBER_ID,
     "VERIFY_TOKEN": VERIFY_TOKEN,
-    "OPENAI_API_KEY": OPENAI_API_KEY,
+    "GEMINI_API_KEY": GEMINI_API_KEY,
     "GOOGLE_SERVICE_ACCOUNT_JSON": GOOGLE_SERVICE_ACCOUNT_JSON,
     "GOOGLE_CALENDAR_ID": GOOGLE_CALENDAR_ID,
 }
