@@ -54,7 +54,12 @@ TOOLS = [
 
 @lru_cache(maxsize=1)
 def _client() -> OpenAI:
-    return OpenAI(api_key=config.GEMINI_API_KEY, base_url=config.GEMINI_BASE_URL)
+    return OpenAI(
+        api_key=config.GEMINI_API_KEY,
+        base_url=config.GEMINI_BASE_URL,
+        timeout=20.0,  # give up on a slow/overloaded model quickly
+        max_retries=0,  # we fall back to the next model instead
+    )
 
 
 def _complete(messages: list):
@@ -73,6 +78,10 @@ def _complete(messages: list):
                 last_err = e
                 continue
             raise
+        except openai.APIConnectionError as e:  # includes timeouts
+            log.warning("Model %s timed out or dropped, trying next", model)
+            last_err = e
+            continue
     raise last_err or RuntimeError("No Gemini model configured")
 
 
