@@ -1,9 +1,10 @@
-"""OpenAI tool-calling loop that checks availability and books appointments."""
+"""Gemini (OpenAI-compatible) tool-calling loop that checks availability and books appointments."""
 import json
 import logging
 from datetime import datetime
 from functools import lru_cache
 
+import openai
 from openai import OpenAI
 
 from . import calendar_service as cal
@@ -53,7 +54,26 @@ TOOLS = [
 
 @lru_cache(maxsize=1)
 def _client() -> OpenAI:
-    return OpenAI(api_key=config.OPENAI_API_KEY)
+    return OpenAI(api_key=config.GEMINI_API_KEY, base_url=config.GEMINI_BASE_URL)
+
+
+def _complete(messages: list):
+    """Call Gemini; fall back to the next model if one is missing, overloaded or out of free quota."""
+    models = [m.strip() for m in config.GEMINI_MODEL.split(",") if m.strip()]
+    last_err = None
+    for model in models:
+        kwargs = {"model": model, "messages": messages, "tools": TOOLS}
+        if config.GEMINI_REASONING:
+            kwargs["reasoning_effort"] = config.GEMINI_REASONING
+        try:
+            return _client().chat.completions.create(**kwargs)
+        except openai.APIStatusError as e:
+            if e.status_code in (404, 429, 500, 503):
+                log.warning("Model %s failed (%s), trying next", model, e.status_code)
+                last_err = e
+                continue
+            raise
+    raise last_err or RuntimeError("No Gemini model configured")
 
 
 def _system_prompt(phone: str) -> str:
@@ -112,9 +132,7 @@ def reply(phone: str, user_text: str) -> str:
 
     text = "Sorry, I'm having trouble right now. Please try again in a moment."
     for _ in range(6):
-        resp = _client().chat.completions.create(
-            model=config.OPENAI_MODEL, messages=messages, tools=TOOLS
-        )
+        resp = _complete(messages)
         msg = resp.choices[0].message
         if not msg.tool_calls:
             text = (msg.content or "").strip() or text
@@ -123,14 +141,8 @@ def reply(phone: str, user_text: str) -> str:
             {
                 "role": "assistant",
                 "content": msg.content,
-                "tool_calls": [
-                    {
-                        "id": c.id,
-                        "type": "function",
-                        "function": {"name": c.function.name, "arguments": c.function.arguments},
-                    }
-                    for c in msg.tool_calls
-                ],
+                # model_dump keeps provider extras (Gemini thought signatures) that must be sent back
+                "tool_calls": [c.model_dump(exclude_none=True) for c in msg.tool_calls],
             }
         )
         for c in msg.tool_calls:
