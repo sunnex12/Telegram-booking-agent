@@ -54,7 +54,11 @@ async def receive(request: Request, background: BackgroundTasks):
     data = json.loads(raw or "{}")
     for entry in data.get("entry", []):
         for change in entry.get("changes", []):
-            for m in change.get("value", {}).get("messages", []):
+            value = change.get("value", {})
+            for st in value.get("statuses", []):
+                # delivery receipts for our replies; failures show the exact reason
+                log.info("WhatsApp delivery status: %s %s", st.get("status"), st.get("errors") or "")
+            for m in value.get("messages", []):
                 background.add_task(handle_message, m)
 
     # Always 200 fast so Meta doesn't retry
